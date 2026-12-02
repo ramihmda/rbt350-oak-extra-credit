@@ -17,8 +17,19 @@ def rotation_matrix(axis, angle):
   Returns:
     3x3 rotation matrix as a numpy array
   """
+  
+  x, y, z = np.asarray(axis).reshape(3)
 
-  rot_mat = np.eye(3)
+  K = np.array([
+      [0, -z, y],
+      [z, 0, -x],
+      [-y, x, 0]
+  ])
+
+  I = np.eye(3)
+
+  rot_mat = I + np.sin(angle) * K + (1 - np.cos(angle)) * (K @ K)
+
   return rot_mat
 
 def homogenous_transformation_matrix(axis, angle, v_A):
@@ -33,8 +44,12 @@ def homogenous_transformation_matrix(axis, angle, v_A):
   Returns:
     4x4 transformation matrix as a numpy array
   """
-
+  
+  R = rotation_matrix(axis, angle)
   T = np.eye(4)
+  T[:3, :3] = R
+  T[:3, 3] = np.asarray(v_A).reshape(3)
+
   return T
 
 def fk_hip(joint_angles):
@@ -48,8 +63,15 @@ def fk_hip(joint_angles):
   Returns:
     4x4 matrix representing the pose of the hip frame in the base frame
   """
+  
+  hip_angle = joint_angles[0]
 
-  hip_frame = np.eye(4)  # remove this line when you write your solution
+  hip_frame = homogenous_transformation_matrix(
+      np.array([0, 0, 1]),
+      hip_angle,
+      np.array([0, 0, 0])
+  )
+  
   return hip_frame
 
 def fk_shoulder(joint_angles):
@@ -63,12 +85,17 @@ def fk_shoulder(joint_angles):
   Returns:
     4x4 matrix representing the pose of the shoulder frame in the base frame
   """
+  
+  shoulder_angle = joint_angles[1]
 
-  # remove these lines when you write your solution
-  default_sphere_location = np.array([[0.15, 0.0, -0.1]])
-  shoulder_frame = np.block(
-    [[np.eye(3), default_sphere_location.T], 
-     [0, 0, 0, 1]])
+  T_hip_shoulder = homogenous_transformation_matrix(
+      np.array([0, 1, 0]),
+      shoulder_angle,
+      np.array([0, -HIP_OFFSET, 0])
+  )
+
+  shoulder_frame = fk_hip(joint_angles) @ T_hip_shoulder
+  
   return shoulder_frame
 
 def fk_elbow(joint_angles):
@@ -83,11 +110,16 @@ def fk_elbow(joint_angles):
     4x4 matrix representing the pose of the elbow frame in the base frame
   """
 
-  # remove these lines when you write your solution
-  default_sphere_location = np.array([[0.15, 0.1, -0.1]])
-  elbow_frame = np.block(
-    [[np.eye(3), default_sphere_location.T], 
-     [0, 0, 0, 1]])
+  elbow_angle = joint_angles[2]
+
+  T_shoulder_elbow = homogenous_transformation_matrix(
+      np.array([0, 1, 0]),
+      elbow_angle,
+      np.array([0, 0, UPPER_LEG_OFFSET])
+  )
+
+  elbow_frame = fk_shoulder(joint_angles) @ T_shoulder_elbow
+  
   return elbow_frame
 
 def fk_foot(joint_angles):
@@ -102,9 +134,11 @@ def fk_foot(joint_angles):
     4x4 matrix representing the pose of the end effector frame in the base frame
   """
 
-  # remove these lines when you write your solution
-  default_sphere_location = np.array([[0.15, 0.2, -0.1]])
-  end_effector_frame = np.block(
-    [[np.eye(3), default_sphere_location.T], 
-     [0, 0, 0, 1]])
+  T_elbow_foot = np.eye(4)
+  T_elbow_foot[:3, 3] = np.array(
+      [0, 0, LOWER_LEG_OFFSET]
+  )
+
+  end_effector_frame = fk_elbow(joint_angles) @ T_elbow_foot
+  
   return end_effector_frame
