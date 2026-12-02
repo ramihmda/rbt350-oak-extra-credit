@@ -1,0 +1,13 @@
+
+# Local environments and generated files
+.venv/
+.venv-extra/
+__pycache__/
+*.pyc
+*.egg-info/
+*.bak
+*.zip
+
+# Previous implementation backups
+extra_credit/oak_camera_robot_backup.py
+extra_credit/oak_camera_robot_waypoints_backup.py
